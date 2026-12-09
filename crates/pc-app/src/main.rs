@@ -110,7 +110,7 @@ impl Default for SharedData {
             recording: false,
             active_csv: None,
             hz: 0.0,
-            status: "Siap (Pilih COM & Connect)".into(),
+            status: "Ready (Select COM port & Connect)".into(),
             last_error: String::new(),
             started_at: None,
         }
@@ -130,7 +130,7 @@ impl Default for SyncState {
         Self {
             busy: false,
             remote_files: Vec::new(),
-            status: "Tekan 'Cek File di Raspi' untuk memuat sesi rekaman.".into(),
+            status: "Click 'Check Raspi Files' to load recorded sessions.".into(),
             downloaded_to_open: None,
             auto_export_xlsx: false,
         }
@@ -220,7 +220,7 @@ impl SerialLoggerPc {
             sh.dataset.headers.clear();
             sh.dataset.stats.clear();
             sh.last_error.clear();
-            sh.status = format!("Membuka {} @ {} bps...", port_name, baud);
+            sh.status = format!("Opening {} @ {} bps...", port_name, baud);
             sh.started_at = Some(Instant::now());
         }
         self.source_label = format!("Live {} @ {}", port_name, baud);
@@ -238,8 +238,8 @@ impl SerialLoggerPc {
                     let mut sh = shared_c.lock().unwrap();
                     sh.connected = false;
                     sh.recording = false;
-                    sh.last_error = format!("Gagal buka {}: {}", port_name, e);
-                    sh.status = "Error Port".into();
+                    sh.last_error = format!("Failed to open {}: {}", port_name, e);
+                    sh.status = "Port Error".into();
                     return;
                 }
             };
@@ -252,9 +252,9 @@ impl SerialLoggerPc {
                 sh.recording = csv_path_opt.is_some();
                 sh.active_csv = csv_path_opt;
                 sh.status = if reset_dtr {
-                    "Tersambung (Reset DTR terkirim, menunggu LABEL...)".into()
+                    "Connected (DTR Reset sent, waiting for LABEL...)".into()
                 } else {
-                    "Tersambung & Merekam".into()
+                    "Connected & Recording".into()
                 };
             }
 
@@ -272,13 +272,13 @@ impl SerialLoggerPc {
                             sh.connected = false;
                             sh.recording = false;
                             sh.hz = 0.0;
-                            sh.status = "Terputus (Sesi disimpan)".into();
+                            sh.status = "Disconnected (Session saved)".into();
                             return;
                         }
                         SerialCmd::PulseReset => {
                             handle.pulse_reset();
                             let mut sh = shared_c.lock().unwrap();
-                            sh.status = "Arduino di-reset (DTR)...".into();
+                            sh.status = "Arduino reset (DTR)...".into();
                         }
                     }
                 }
@@ -293,15 +293,15 @@ impl SerialLoggerPc {
                                 let mut sh = shared_c.lock().unwrap();
                                 match sh.dataset.ingest_line(&line) {
                                     IngestOutcome::ClearedAll => {
-                                        sh.status = "CLEARSHEET diterima".into();
+                                        sh.status = "CLEARSHEET received".into();
                                     }
                                     IngestOutcome::ClearedData => {
-                                        sh.status = "CLEARDATA diterima".into();
+                                        sh.status = "CLEARDATA received".into();
                                     }
                                     IngestOutcome::LabelsUpdated => {
                                         let hdrs = sh.dataset.headers.clone();
                                         recorder.write_headers(&hdrs);
-                                        sh.status = format!("Merekam ({} kolom)", hdrs.len());
+                                        sh.status = format!("Recording ({} columns)", hdrs.len());
                                     }
                                     IngestOutcome::RowLogged(idx) => {
                                         if let Some(row) = sh.dataset.rows.get(idx) {
@@ -310,7 +310,7 @@ impl SerialLoggerPc {
                                         hz_cnt += 1;
                                     }
                                     IngestOutcome::PausedSkip => {
-                                        sh.status = "PAUSELOGGING aktif".into();
+                                        sh.status = "PAUSELOGGING active".into();
                                     }
                                     IngestOutcome::SaveRequested(name_opt) => {
                                         let stamp = local_timestamp_tag();
@@ -327,7 +327,7 @@ impl SerialLoggerPc {
                                         };
                                         let out_p = data_root_dir().join("exports").join(fname);
                                         if let Ok(n) = export_to_xlsx(&sh.dataset, &out_p) {
-                                            sh.status = format!("SAVEWORKBOOK OK ({} baris)", n);
+                                            sh.status = format!("SAVEWORKBOOK OK ({} rows)", n);
                                         }
                                     }
                                     IngestOutcome::StatusUpdate(m) => {
@@ -344,8 +344,8 @@ impl SerialLoggerPc {
                         let mut sh = shared_c.lock().unwrap();
                         sh.connected = false;
                         sh.recording = false;
-                        sh.last_error = format!("Koneksi serial putus: {}", e);
-                        sh.status = "Putus".into();
+                        sh.last_error = format!("Serial connection lost: {}", e);
+                        sh.status = "Disconnected".into();
                         return;
                     }
                 }
@@ -397,16 +397,16 @@ impl SerialLoggerPc {
                 let n = ds.rows.len();
                 let mut sh = self.shared.lock().unwrap();
                 sh.dataset = ds;
-                sh.status = format!("Dimuat dari file ({} baris)", n);
+                sh.status = format!("Loaded from file ({} rows)", n);
                 sh.last_error.clear();
                 self.visible_cols.clear();
                 self.source_label = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-                self.banner_msg = format!("File dimuat: {} ({} baris)", self.source_label, n);
+                self.banner_msg = format!("File loaded: {} ({} rows)", self.source_label, n);
                 self.banner_is_err = false;
                 self.tab = MainTab::Monitor;
             }
             Err(e) => {
-                self.banner_msg = format!("Gagal muat CSV: {}", e);
+                self.banner_msg = format!("Failed to load CSV: {}", e);
                 self.banner_is_err = true;
             }
         }
@@ -429,12 +429,12 @@ impl SerialLoggerPc {
         };
         match res {
             Ok(n) => {
-                self.banner_msg = format!("Berhasil ekspor {} baris ke {}", n, out_path.display());
+                self.banner_msg = format!("Exported {} rows to {}", n, out_path.display());
                 self.banner_is_err = false;
                 self.refresh_local_files();
             }
             Err(e) => {
-                self.banner_msg = format!("Ekspor gagal: {}", e);
+                self.banner_msg = format!("Export failed: {}", e);
                 self.banner_is_err = true;
             }
         }
@@ -450,7 +450,7 @@ impl SerialLoggerPc {
                 return;
             }
             g.busy = true;
-            g.status = format!("Menghubungi Raspi {}:{}...", ip, port);
+            g.status = format!("Connecting to Raspi {}:{}...", ip, port);
         }
         thread::spawn(move || {
             let res = fetch_remote_list(&ip, port);
@@ -458,11 +458,11 @@ impl SerialLoggerPc {
             g.busy = false;
             match res {
                 Ok(files) => {
-                    g.status = format!("Ditemukan {} file di Raspi ({}:{}).", files.len(), ip, port);
+                    g.status = format!("Found {} files on Raspi ({}:{}).", files.len(), ip, port);
                     g.remote_files = files;
                 }
                 Err(e) => {
-                    g.status = format!("Gagal: {} (Pastikan Serial Logger dibuka di Raspi, atau pakai SCP)", e);
+                    g.status = format!("Failed: {} (Make sure Serial Logger is open on Raspi, or use SCP)", e);
                 }
             }
         });
@@ -479,7 +479,7 @@ impl SerialLoggerPc {
                 return;
             }
             g.busy = true;
-            g.status = format!("Mengunduh {} dari Raspi...", fname);
+            g.status = format!("Downloading {} from Raspi...", fname);
             g.auto_export_xlsx = also_export;
         }
         thread::spawn(move || {
@@ -488,13 +488,13 @@ impl SerialLoggerPc {
             g.busy = false;
             match res {
                 Ok(p) => {
-                    g.status = format!("Tersimpan: {}", p.display());
+                    g.status = format!("Saved: {}", p.display());
                     if p.extension().and_then(|s| s.to_str()) == Some("csv") {
                         g.downloaded_to_open = Some(p);
                     }
                 }
                 Err(e) => {
-                    g.status = format!("Unduh gagal: {}", e);
+                    g.status = format!("Download failed: {}", e);
                     g.auto_export_xlsx = false;
                 }
             }
@@ -512,14 +512,14 @@ impl SerialLoggerPc {
                 return;
             }
             g.busy = true;
-            g.status = format!("Menarik semua .csv via SCP dari {}...", host);
+            g.status = format!("Pulling all .csv via SCP from {}...", host);
         }
         thread::spawn(move || {
             let res = scp_pull_all(&host, &rdir, &dest);
             let mut g = ss.lock().unwrap();
             g.busy = false;
             match res {
-                Ok(n) => g.status = format!("SCP selesai! {} file di {}", n, dest.display()),
+                Ok(n) => g.status = format!("SCP complete! {} files in {}", n, dest.display()),
                 Err(e) => g.status = e,
             }
         });
@@ -578,14 +578,14 @@ impl eframe::App for SerialLoggerPc {
 
                 if !is_connected {
                     if ui
-                        .add(egui::Button::new("Connect & Rekam").fill(Color32::from_rgb(20, 83, 45)))
+                        .add(egui::Button::new("Connect & Record").fill(Color32::from_rgb(20, 83, 45)))
                         .clicked()
                     {
                         self.connect_and_record();
                     }
                 } else {
                     if ui
-                        .add(egui::Button::new("Stop Rekam").fill(Color32::from_rgb(127, 29, 29)))
+                        .add(egui::Button::new("Stop Recording").fill(Color32::from_rgb(127, 29, 29)))
                         .clicked()
                     {
                         self.disconnect();
@@ -606,21 +606,21 @@ impl eframe::App for SerialLoggerPc {
                 if ui.button("Clear").clicked() {
                     let mut sh = self.shared.lock().unwrap();
                     sh.dataset.clear();
-                    self.banner_msg = "Tampilan data dibersihkan.".into();
+                    self.banner_msg = "Data view cleared.".into();
                     self.banner_is_err = false;
                 }
             });
 
             ui.separator();
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut self.tab, MainTab::Monitor, "Grafik & Live Monitor");
-                ui.selectable_value(&mut self.tab, MainTab::Table, "Tabel Data (100k+ OK)");
-                ui.selectable_value(&mut self.tab, MainTab::RaspiSync, "Ambil Data dari Raspi (Sync)");
-                if ui.selectable_value(&mut self.tab, MainTab::Files, "Arsip File Lokal").clicked() {
+                ui.selectable_value(&mut self.tab, MainTab::Monitor, "Charts & Live Monitor");
+                ui.selectable_value(&mut self.tab, MainTab::Table, "Data Table (100k+ OK)");
+                ui.selectable_value(&mut self.tab, MainTab::RaspiSync, "Raspi Sync");
+                if ui.selectable_value(&mut self.tab, MainTab::Files, "Local Files").clicked() {
                     self.refresh_local_files();
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(format!("Sumber: {}", self.source_label));
+                    ui.label(format!("Source: {}", self.source_label));
                 });
             });
             ui.add_space(2.0);
@@ -637,7 +637,7 @@ impl eframe::App for SerialLoggerPc {
                 };
                 ui.colored_label(col, format!("Status: {}", sh.status));
                 ui.separator();
-                ui.label(format!("Baris: {}", sh.dataset.rows.len()));
+                ui.label(format!("Rows: {}", sh.dataset.rows.len()));
                 ui.separator();
                 ui.label(format!("Rate: {:.1} Hz", sh.hz));
                 if let Some(ref p) = sh.active_csv {
@@ -665,7 +665,7 @@ impl eframe::App for SerialLoggerPc {
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.colored_label(Color32::WHITE, &self.banner_msg);
-                            if ui.button("Tutup").clicked() {
+                            if ui.button("Close").clicked() {
                                 self.banner_msg.clear();
                             }
                         });
@@ -701,45 +701,45 @@ impl eframe::App for SerialLoggerPc {
                     }
 
                     ui.horizontal(|ui| {
-                        ui.label(format!("Total Sampel: {}", total_rows));
+                        ui.label(format!("Total Samples: {}", total_rows));
                         ui.separator();
-                        ui.label("Rentang Grafik:");
+                        ui.label("Window:");
                         egui::ComboBox::from_id_salt("win_cb")
                             .selected_text(if self.plot_window == 0 {
-                                "Semua".into()
+                                "All".into()
                             } else {
-                                format!("{} titik terakhir", self.plot_window)
+                                format!("Last {} pts", self.plot_window)
                             })
                             .show_ui(ui, |ui| {
-                                ui.selectable_value(&mut self.plot_window, 200, "200 titik terakhir");
-                                ui.selectable_value(&mut self.plot_window, 500, "500 titik terakhir");
-                                ui.selectable_value(&mut self.plot_window, 2000, "2000 titik terakhir");
-                                ui.selectable_value(&mut self.plot_window, 0, "Semua (Decimated)");
+                                ui.selectable_value(&mut self.plot_window, 200, "Last 200 pts");
+                                ui.selectable_value(&mut self.plot_window, 500, "Last 500 pts");
+                                ui.selectable_value(&mut self.plot_window, 2000, "Last 2000 pts");
+                                ui.selectable_value(&mut self.plot_window, 0, "All (Decimated)");
                             });
                         let has_s_cols = headers.iter().any(|h| {
                             let u = h.to_ascii_uppercase();
                             u.starts_with('S') && u[1..].chars().all(|c| c.is_ascii_digit())
                         });
                         let has_flow = headers.iter().any(|h| h.to_ascii_uppercase().contains("FLOW"));
-                        if has_s_cols && ui.button("Pilih S1-S8").clicked() {
+                        if has_s_cols && ui.button("Select S1-S8").clicked() {
                             for (i, h) in headers.iter().enumerate() {
                                 let u = h.to_ascii_uppercase();
                                 self.visible_cols[i] = u.starts_with('S') && u[1..].chars().all(|c| c.is_ascii_digit());
                             }
                         }
-                        if has_flow && ui.button("Pilih Flow").clicked() {
+                        if has_flow && ui.button("Select Flow").clicked() {
                             for (i, h) in headers.iter().enumerate() {
                                 self.visible_cols[i] = h.to_ascii_uppercase().contains("FLOW");
                             }
                         }
-                        if ui.button("Semua Numerik").clicked() {
+                        if ui.button("All Numeric").clicked() {
                             for (i, h) in headers.iter().enumerate() {
                                 let u = h.to_ascii_uppercase();
                                 let is_dt = matches!(u.as_str(), "TANGGAL" | "DATE" | "TIME" | "WAKTU");
                                 self.visible_cols[i] = !is_dt;
                             }
                         }
-                        if ui.button("Kosongkan").clicked() {
+                        if ui.button("Clear All").clicked() {
                             for v in &mut self.visible_cols {
                                 *v = false;
                             }
@@ -835,7 +835,7 @@ impl eframe::App for SerialLoggerPc {
                         painter.text(
                             rect.center(),
                             egui::Align2::CENTER_CENTER,
-                            "Menunggu stream data PLX-DAQ (atau muat file rekaman)...",
+                            "Waiting for PLX-DAQ data stream (or load a recorded CSV)...",
                             FontId::proportional(14.0),
                             Color32::from_rgb(148, 163, 184),
                         );
@@ -882,8 +882,8 @@ impl eframe::App for SerialLoggerPc {
                         (sh.dataset.headers.clone(), sh.dataset.rows.len())
                     };
                     ui.horizontal(|ui| {
-                        ui.label(format!("Total Baris Tersimpan: {}", total));
-                        ui.checkbox(&mut self.auto_scroll_table, "Auto-scroll ke baris terbaru");
+                        ui.label(format!("Total Stored Rows: {}", total));
+                        ui.checkbox(&mut self.auto_scroll_table, "Auto-scroll to latest row");
                     });
                     ui.separator();
 
@@ -915,25 +915,25 @@ impl eframe::App for SerialLoggerPc {
                 }
 
                 MainTab::RaspiSync => {
-                    ui.heading("Sinkronisasi Hasil Data dari Raspberry Pi Handheld");
-                    ui.label("Ambil file rekaman langsung dari Raspi ke Laptop via jaringan Wi-Fi (atau fallback SCP), lalu olah & export ke Excel.");
+                    ui.heading("Sync Recorded Data from Raspberry Pi Handheld");
+                    ui.label("Pull log files directly from Raspi over Wi-Fi (or fallback SCP), then analyze & export to Excel.");
                     ui.add_space(6.0);
 
                     ui.horizontal(|ui| {
-                        ui.label("IP Raspi:");
+                        ui.label("Raspi IP:");
                         ui.add(egui::TextEdit::singleline(&mut self.cfg.raspi_ip).desired_width(120.0));
-                        ui.label("Port Sync:");
+                        ui.label("Sync Port:");
                         let mut p_str = self.cfg.raspi_port.to_string();
                         if ui.add(egui::TextEdit::singleline(&mut p_str).desired_width(55.0)).changed() {
                             if let Ok(p) = p_str.parse::<u16>() {
                                 self.cfg.raspi_port = p;
                             }
                         }
-                        if ui.button("1. Cek File di Raspi (TCP)").clicked() {
+                        if ui.button("1. Check Raspi Files (TCP)").clicked() {
                             save_cfg(&self.cfg);
                             self.spawn_fetch_raspi_list();
                         }
-                        if ui.button("Cadangan: Tarik Semua via SCP").clicked() {
+                        if ui.button("Fallback: Pull All via SCP").clicked() {
                             save_cfg(&self.cfg);
                             self.spawn_scp_pull_all();
                         }
@@ -941,7 +941,7 @@ impl eframe::App for SerialLoggerPc {
                     ui.horizontal(|ui| {
                         ui.label("SSH Host:");
                         ui.add(egui::TextEdit::singleline(&mut self.cfg.raspi_ssh).desired_width(140.0));
-                        ui.label("Folder Raspi:");
+                        ui.label("Raspi Folder:");
                         ui.add(egui::TextEdit::singleline(&mut self.cfg.raspi_dir).desired_width(180.0));
                     });
 
@@ -964,15 +964,15 @@ impl eframe::App for SerialLoggerPc {
                         for rf in &rfiles {
                             ui.horizontal(|ui| {
                                 ui.add_sized([220.0, 22.0], egui::Label::new(&rf.name));
-                                ui.add_sized([90.0, 22.0], egui::Label::new(format!("~{} baris", rf.rows_est)));
+                                ui.add_sized([90.0, 22.0], egui::Label::new(format!("~{} rows", rf.rows_est)));
                                 ui.add_sized([80.0, 22.0], egui::Label::new(format!("{:.1} KB", rf.size_bytes as f64 / 1024.0)));
-                                if ui.button("Download & Buka").clicked() {
+                                if ui.button("Download & Open").clicked() {
                                     act_dl = Some((rf.name.clone(), false));
                                 }
                                 if ui.button("Download + Export .xlsx").clicked() {
                                     act_dl = Some((rf.name.clone(), true));
                                 }
-                                if ui.button("Hapus di Raspi").clicked() {
+                                if ui.button("Delete on Raspi").clicked() {
                                     act_del = Some(rf.name.clone());
                                 }
                             });
@@ -990,16 +990,16 @@ impl eframe::App for SerialLoggerPc {
 
                 MainTab::Files => {
                     ui.horizontal(|ui| {
-                        ui.heading("Arsip File Rekaman & Hasil Export (.csv / .xlsx)");
-                        if ui.button("Refresh Daftar").clicked() {
+                        ui.heading("Recorded Logs & Exported Spreadsheets (.csv / .xlsx)");
+                        if ui.button("Refresh List").clicked() {
                             self.refresh_local_files();
                         }
-                        if ui.button("Buka Folder di Explorer").clicked() {
+                        if ui.button("Open Folder").clicked() {
                             let _ = fs::create_dir_all(data_root_dir());
                             let _ = std::process::Command::new("explorer").arg(data_root_dir()).spawn();
                         }
                     });
-                    ui.label(format!("Lokasi Penyimpanan: {}", data_root_dir().display()));
+                    ui.label(format!("Storage Directory: {}", data_root_dir().display()));
                     ui.separator();
 
                     let mut load_cand: Option<PathBuf> = None;
@@ -1015,7 +1015,7 @@ impl eframe::App for SerialLoggerPc {
                                 ui.add_sized([90.0, 22.0], egui::Label::new(format!("{:.1} KB", lf.size_bytes as f64 / 1024.0)));
                                 if lf.name.ends_with(".csv") {
                                     if let Some(ref p) = full_p {
-                                        if ui.button("Buka Grafik/Tabel").clicked() {
+                                        if ui.button("Open Chart/Table").clicked() {
                                             load_cand = Some(p.clone());
                                         }
                                         if ui.button("Convert -> .xlsx").clicked() {

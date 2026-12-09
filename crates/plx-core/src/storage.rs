@@ -141,7 +141,7 @@ impl CsvRecorder {
 
 pub fn export_to_xlsx(ds: &PlxDataset, out_path: &Path) -> Result<usize, String> {
     if ds.rows.is_empty() && ds.headers.is_empty() {
-        return Err("Data kosong, tidak ada yang diekspor".into());
+        return Err("Dataset is empty, nothing to export".into());
     }
     if let Some(parent) = out_path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;

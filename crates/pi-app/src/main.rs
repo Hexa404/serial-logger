@@ -712,7 +712,7 @@ impl PiApp {
             baud_idx: 0,
             reset_on_connect: true,
             connected: false,
-            status: "Siap. Tekan [A] Connect/Rec atau [L1/R1] Ganti Tab".into(),
+            status: "Ready. Press [A] Connect/Rec or [L1/R1] Switch Tab".into(),
             ip_hint: hw::local_ip_hint(),
             rx_serial: None,
             stop_flag: None,
@@ -775,7 +775,7 @@ impl PiApp {
         thread::spawn(move || {
             match SerialHandle::open(&port, baud, pulse_dtr) {
                 Ok(mut sh) => {
-                    let _ = tx.send(SerialMsg::Status(format!("Terhubung {} @ {}", port, baud)));
+                    let _ = tx.send(SerialMsg::Status(format!("Connected {} @ {}", port, baud)));
                     let mut buf = [0u8; 1024];
                     let mut acc = String::new();
                     while !stop2.load(std::sync::atomic::Ordering::Relaxed) {
@@ -793,14 +793,14 @@ impl PiApp {
                             }
                             Ok(_) => thread::sleep(Duration::from_millis(5)),
                             Err(_) => {
-                                let _ = tx.send(SerialMsg::Status("Koneksi serial terputus".into()));
+                                let _ = tx.send(SerialMsg::Status("Serial connection lost".into()));
                                 break;
                             }
                         }
                     }
                 }
                 Err(e) => {
-                    let _ = tx.send(SerialMsg::Status(format!("Gagal buka {}: {}", port, e)));
+                    let _ = tx.send(SerialMsg::Status(format!("Failed to open {}: {}", port, e)));
                 }
             }
             let _ = tx.send(SerialMsg::Disconnected);
@@ -827,16 +827,16 @@ impl PiApp {
             let name = format!("pi_{}", local_timestamp_tag());
             match self.recorder.start(&self.logs_dir, &name, &self.dataset.headers) {
                 Ok(p) => {
-                    self.status = format!("Merekam -> {}", p.file_name().unwrap_or_default().to_string_lossy());
+                    self.status = format!("Recording -> {}", p.file_name().unwrap_or_default().to_string_lossy());
                 }
-                Err(e) => self.status = format!("Gagal rekam CSV: {}", e),
+                Err(e) => self.status = format!("CSV record failed: {}", e),
             }
         }
     }
 
     fn stop_recording(&mut self) {
         if let Some(p) = self.recorder.stop() {
-            self.status = format!("Tersimpan {}", p.file_name().unwrap_or_default().to_string_lossy());
+            self.status = format!("Saved {}", p.file_name().unwrap_or_default().to_string_lossy());
             self.refresh_files();
         }
     }
@@ -916,10 +916,10 @@ impl PiApp {
             match self.dataset.ingest_line(&line) {
                 IngestOutcome::ClearedAll => {
                     self.chart_visible.clear();
-                    self.status = "CLEARSHEET diterima".into();
+                    self.status = "CLEARSHEET received".into();
                 }
                 IngestOutcome::ClearedData => {
-                    self.status = "CLEARDATA diterima".into();
+                    self.status = "CLEARDATA received".into();
                 }
                 IngestOutcome::LabelsUpdated => {
                     self.sync_chart_cols();
@@ -935,7 +935,7 @@ impl PiApp {
                     }
                 }
                 IngestOutcome::PausedSkip => {
-                    self.status = "PAUSELOGGING aktif".into();
+                    self.status = "PAUSELOGGING active".into();
                 }
                 IngestOutcome::SaveRequested(name_opt) => {
                     let stamp = local_timestamp_tag();
@@ -952,7 +952,7 @@ impl PiApp {
                     };
                     let out = self.logs_dir.join(fname);
                     if let Ok(n) = export_to_xlsx(&self.dataset, &out) {
-                        self.status = format!("SAVEWORKBOOK OK ({} baris)", n);
+                        self.status = format!("SAVEWORKBOOK OK ({} rows)", n);
                         self.refresh_files();
                     }
                 }
@@ -1015,7 +1015,7 @@ impl PiApp {
             Btn::X => self.connect(true), // DTR Reset Arduino
             Btn::Y => {
                 self.dataset.clear();
-                self.status = "Buffer dibersihkan".into();
+                self.status = "Buffer cleared".into();
             }
             Btn::B => self.disconnect(),
             Btn::Up => self.live_scroll = self.live_scroll.saturating_sub(1),
@@ -1080,7 +1080,7 @@ impl PiApp {
                         match load_csv_into_dataset(&csv_p) {
                             Ok(ds) => match export_to_xlsx(&ds, &xlsx_p) {
                                 Ok(rows) => {
-                                    self.status = format!("XLSX OK: {} ({} baris)", xlsx_p.file_name().unwrap_or_default().to_string_lossy(), rows);
+                                    self.status = format!("XLSX OK: {} ({} rows)", xlsx_p.file_name().unwrap_or_default().to_string_lossy(), rows);
                                     self.refresh_files();
                                 }
                                 Err(e) => self.status = e,
@@ -1097,7 +1097,7 @@ impl PiApp {
                         if let Ok(ds) = load_csv_into_dataset(&csv_p) {
                             self.dataset = ds;
                             self.sync_chart_cols();
-                            self.status = format!("Loaded {} ({} baris)", f.name, self.dataset.rows.len());
+                            self.status = format!("Loaded {} ({} rows)", f.name, self.dataset.rows.len());
                             self.tab = Tab::Chart;
                         }
                     }
@@ -1142,7 +1142,7 @@ impl PiApp {
                                 .join(format!("pi_export_{}.xlsx", local_timestamp_tag()));
                             match export_to_xlsx(&self.dataset, &out) {
                                 Ok(n) => {
-                                    self.status = format!("Export OK ({} baris)", n);
+                                    self.status = format!("Export OK ({} rows)", n);
                                     self.refresh_files();
                                 }
                                 Err(e) => self.status = e,
@@ -1219,7 +1219,7 @@ impl PiApp {
             Tab::Live => "[A]Rec/Conn [X]ResetDTR [Y]Clear [B]Stop [L1/R1]Tab [SEL+STR]Exit",
             Tab::Chart => "[UP/DN]Ch [A]Toggle [L/R]Zoom [X]All [Y]Solo [L1/R1]Tab",
             Tab::Files => "[UP/DN]Sel [A]Export XLSX [X]Preview [Y]Refresh [L1/R1]Tab",
-            Tab::Menu => "[UP/DN]Nav [L/R/A]Ubah/Pilih [B]Kembali [L1/R1]Tab",
+            Tab::Menu => "[UP/DN]Nav [L/R/A]Change/Select [B]Back [L1/R1]Tab",
         };
         cv.draw_text(gc, 6, 271, 9, false, MUTED, hint);
     }
@@ -1238,9 +1238,9 @@ impl PiApp {
         cv.draw_text(gc, 12, 31, 10, false, ACCENT, &ts_latest);
 
         if self.dataset.headers.is_empty() {
-            cv.draw_text(gc, 18, 86, 13, true, FG, "Menunggu header PLX-DAQ...");
-            cv.draw_text(gc, 18, 110, 10, false, MUTED, "Pastikan Arduino terhubung USB & tekan [A] atau [X] Reset DTR");
-            cv.draw_text(gc, 18, 130, 10, false, TEAL, &format!("TCP Sync Server aktif di {}:{}", self.ip_hint, SYNC_DEFAULT_PORT));
+            cv.draw_text(gc, 18, 86, 13, true, FG, "Waiting for PLX-DAQ headers...");
+            cv.draw_text(gc, 18, 110, 10, false, MUTED, "Connect Arduino via USB & press [A] or [X] Reset DTR");
+            cv.draw_text(gc, 18, 130, 10, false, TEAL, &format!("TCP Sync Server active at {}:{}", self.ip_hint, SYNC_DEFAULT_PORT));
             return;
         }
 
@@ -1355,7 +1355,7 @@ impl PiApp {
 
         let total = self.dataset.num_rows.len();
         if total < 2 {
-            cv.draw_text(gc, px + 80, py + 108, 11, false, MUTED, "Belum ada cukup data grafik...");
+            cv.draw_text(gc, px + 80, py + 108, 11, false, MUTED, "Not enough chart samples yet...");
             return;
         }
         let start = if zoom_val == 0 || total <= zoom_val {
@@ -1382,7 +1382,7 @@ impl PiApp {
             }
         }
         if !ymin.is_finite() || !ymax.is_finite() {
-            cv.draw_text(gc, px + 70, py + 108, 11, false, MUTED, "Pilih minimal 1 channel [A]");
+            cv.draw_text(gc, px + 70, py + 108, 11, false, MUTED, "Select at least 1 channel [A]");
             return;
         }
         if (ymax - ymin).abs() < 1e-6 {
@@ -1446,7 +1446,7 @@ impl PiApp {
         cv.draw_rect(6, 56, W as i32 - 12, 208, BORDER);
 
         if self.files.is_empty() {
-            cv.draw_text(gc, 20, 110, 11, false, MUTED, "Belum ada file log CSV/XLSX.");
+            cv.draw_text(gc, 20, 110, 11, false, MUTED, "No CSV/XLSX log files yet.");
             cv.draw_text(gc, 20, 132, 10, false, MUTED, &self.status);
             return;
         }
@@ -1479,15 +1479,15 @@ impl PiApp {
     fn render_menu(&self, cv: &mut Canvas, gc: &mut GlyphCache) {
         cv.fill_rect(6, 28, W as i32 - 12, 236, PANEL);
         cv.draw_rect(6, 28, W as i32 - 12, 236, BORDER);
-        cv.draw_text(gc, 16, 36, 12, true, ACCENT, "PENGATURAN SERIAL LOGGER RASPI");
+        cv.draw_text(gc, 16, 36, 12, true, ACCENT, "RASPI SERIAL LOGGER SETTINGS");
 
         let rows: [(&str, String); 6] = [
-            ("Port Serial USB", self.current_port().to_string()),
+            ("USB Serial Port", self.current_port().to_string()),
             ("Baudrate", format!("{} bps", self.current_baud())),
             ("Auto-DTR Reset Arduino", if self.reset_on_connect { "ON".into() } else { "OFF".into() }),
-            ("Ekspor Buffer -> .xlsx", format!("{} baris siap", self.dataset.rows.len())),
-            ("Koneksi Serial", if self.connected { "PUTUSKAN".into() } else { "HUBUNGKAN".into() }),
-            ("Keluar ke Launcher", "Exit App".into()),
+            ("Export Buffer -> .xlsx", format!("{} rows ready", self.dataset.rows.len())),
+            ("Serial Connection", if self.connected { "DISCONNECT".into() } else { "CONNECT".into() }),
+            ("Exit to Launcher", "Exit App".into()),
         ];
 
         for (idx, (lbl, val)) in rows.iter().enumerate() {
@@ -1532,7 +1532,7 @@ fn populate_selftest_data(app: &mut PiApp, dir: &Path) {
     }
     app.rx_samples_hz = 10.0;
     app.connected = true;
-    app.status = "Terhubung /dev/ttyUSB0 @ 9600".into();
+    app.status = "Connected /dev/ttyUSB0 @ 9600".into();
     app.sync_chart_cols();
 
     let csv_sample = dir.join("selftest_sample.csv");

@@ -139,11 +139,11 @@ fn handle_sync_client(mut stream: TcpStream, logs_dir: &Path) {
 fn connect_with_timeout(host: &str, port: u16) -> Result<TcpStream, String> {
     let addr = format!("{}:{}", host.trim(), port)
         .to_socket_addrs()
-        .map_err(|e| format!("Alamat tidak valid: {}", e))?
+        .map_err(|e| format!("Invalid address: {}", e))?
         .next()
-        .ok_or_else(|| "Host tidak ditemukan".to_string())?;
+        .ok_or_else(|| "Host not found".to_string())?;
     let stream = TcpStream::connect_timeout(&addr, Duration::from_secs(3))
-        .map_err(|e| format!("Gagal konek ke {}:{} ({})", host, port, e))?;
+        .map_err(|e| format!("Failed to connect to {}:{} ({})", host, port, e))?;
     let _ = stream.set_read_timeout(Some(Duration::from_secs(15)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
     Ok(stream)
@@ -157,7 +157,7 @@ pub fn fetch_remote_list(host: &str, port: u16) -> Result<Vec<RemoteFileInfo>, S
     let mut resp = String::new();
     reader.read_line(&mut resp).map_err(|e| e.to_string())?;
     serde_json::from_str::<Vec<RemoteFileInfo>>(resp.trim())
-        .map_err(|e| format!("Respon server tidak valid: {}", e))
+        .map_err(|e| format!("Invalid server response: {}", e))
 }
 
 pub fn download_remote_file(
@@ -166,7 +166,7 @@ pub fn download_remote_file(
     filename: &str,
     dest_dir: &Path,
 ) -> Result<PathBuf, String> {
-    let clean = safe_basename(filename).ok_or_else(|| "Nama file tidak valid".to_string())?;
+    let clean = safe_basename(filename).ok_or_else(|| "Invalid filename".to_string())?;
     fs::create_dir_all(dest_dir).map_err(|e| e.to_string())?;
     let mut stream = connect_with_timeout(host, port)?;
     writeln!(stream, "GET {}", clean).map_err(|e| e.to_string())?;
@@ -178,21 +178,21 @@ pub fn download_remote_file(
     let sz_str = hdr
         .trim()
         .strip_prefix("OK ")
-        .ok_or_else(|| format!("Server menolak file: {}", hdr.trim()))?;
-    let expected_sz: u64 = sz_str.parse().map_err(|_| "Ukuran file tidak valid".to_string())?;
+        .ok_or_else(|| format!("Server rejected file: {}", hdr.trim()))?;
+    let expected_sz: u64 = sz_str.parse().map_err(|_| "Invalid file size".to_string())?;
 
     let out_path = dest_dir.join(&clean);
     let mut out_file = File::create(&out_path).map_err(|e| e.to_string())?;
     let mut limited = reader.take(expected_sz);
     let copied = std::io::copy(&mut limited, &mut out_file).map_err(|e| e.to_string())?;
     if copied != expected_sz {
-        return Err(format!("Transfer terputus ({}/{} bytes)", copied, expected_sz));
+        return Err(format!("Transfer interrupted ({}/{} bytes)", copied, expected_sz));
     }
     Ok(out_path)
 }
 
 pub fn delete_remote_file(host: &str, port: u16, filename: &str) -> Result<(), String> {
-    let clean = safe_basename(filename).ok_or_else(|| "Nama file tidak valid".to_string())?;
+    let clean = safe_basename(filename).ok_or_else(|| "Invalid filename".to_string())?;
     let mut stream = connect_with_timeout(host, port)?;
     writeln!(stream, "DEL {}", clean).map_err(|e| e.to_string())?;
     stream.flush().map_err(|e| e.to_string())?;
