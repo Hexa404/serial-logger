@@ -23,7 +23,7 @@ Build and run on Windows / Linux / macOS:
 ```bash
 git clone https://github.com/Hexa404/serial-logger.git
 cd serial-logger
-cargo build --release -p pc-app
+cargo build --release -p serial_logger_pc
 ./target/release/serial_logger_pc    # On Windows: target\release\serial_logger_pc.exe
 ```
 **Usage on PC:**
@@ -34,7 +34,7 @@ cargo build --release -p pc-app
 ### 2. Raspberry Pi Version (`crates/pi-app`)
 Build on Raspberry Pi (or cross-compile with `--target armv7-unknown-linux-gnueabihf`):
 ```bash
-cargo build --release -p pi-app
+cargo build --release -p serial_logger_pi
 sudo mkdir -p /opt/serial_logger
 sudo cp target/release/serial_logger_pi /opt/serial_logger/serial_logger_pi
 sudo cp -r assets /opt/serial_logger/
