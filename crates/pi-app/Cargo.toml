@@ -1,0 +1,12 @@
+[package]
+name = "serial_logger_pi"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+fontdue = "0.9"
+image = { version = "0.25", default-features = false, features = ["png"] }
+plx-core = { path = "../plx-core" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

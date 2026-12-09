@@ -1,0 +1,10 @@
+target/
+dist/
+tools/*.exe
+tools/*.pdb
+.cargo/config.toml
+*.xlsx
+*.csv
+*.log
+.DS_Store
+Thumbs.db
