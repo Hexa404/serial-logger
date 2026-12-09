@@ -3,6 +3,12 @@
 ## Overview & Purpose
 **Serial Logger** is a standalone, cross-platform Rust replacement for legacy Microsoft Excel **PLX-DAQ** macros. Built for Arduino, ESP32, and embedded sensor rigs that stream PLX-DAQ serial commands (`LABEL`, `DATA`, `TIME`, `TIMER`, `CLEARDATA`, `CELL,SET`, `SAVEWORKBOOK`, etc.), it captures, visualizes, and exports **tens of thousands of data rows** cleanly to `.csv` and formatted `.xlsx` Excel workbooks—both on **PC Desktop** and standalone **Raspberry Pi Handhelds** in the field.
 
+## Screenshots (Raspberry Pi Handheld UI)
+
+| Live PLX-DAQ Capture | Real-Time Multi-Channel Chart | Handheld Settings & Export |
+| :---: | :---: | :---: |
+| ![Live Data Capture](docs/screenshots/pi_01_live.png) | ![Live Multi-Channel Chart](docs/screenshots/pi_02_chart.png) | ![Handheld Settings](docs/screenshots/pi_04_menu.png) |
+
 ## Key Advantages
 - **Zero Spreadsheet Freezing on Large Datasets:** Legacy Excel PLX-DAQ frequently stalls or crashes after a few thousand rows. Serial Logger streams directly to disk and handles **100,000+ rows** effortlessly with a 60 FPS decimated live multi-channel chart.
 - **Universal PLX-DAQ Protocol Support:** Works with any Arduino/MCU sketch already written for PLX-DAQ (`CLEARSHEET`, `LABEL`, `DATA`, `TIME`, `TIMER`, `ROW,SET`, `CELL,SET`, `PAUSELOGGING`, `SAVEWORKBOOK`, `MSG`, etc.) without rewriting microcontroller firmware—including automatic DTR reset on connect so setup headers are never missed.
