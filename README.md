@@ -1,6 +1,13 @@
 # Serial Logger — Standalone PLX-DAQ Compatible Logger & Excel Exporter
 
-High-capacity Rust replacement for legacy Excel PLX-DAQ macros, designed to log tens of thousands of serial rows reliably across **PC Desktop** (`pc-app`) and **Raspberry Pi Handheld** (`pi-app`) with wireless session transfer to PC.
+## Overview & Purpose
+**Serial Logger** is a standalone, cross-platform Rust replacement for legacy Microsoft Excel **PLX-DAQ** macros. Built for Arduino, ESP32, and embedded sensor rigs that stream PLX-DAQ serial commands (`LABEL`, `DATA`, `TIME`, `TIMER`, `CLEARDATA`, `CELL,SET`, `SAVEWORKBOOK`, etc.), it captures, visualizes, and exports **tens of thousands of data rows** cleanly to `.csv` and formatted `.xlsx` Excel workbooks—both on **PC Desktop** and standalone **Raspberry Pi Handhelds** in the field.
+
+## Key Advantages
+- **Zero Spreadsheet Freezing on Large Datasets:** Legacy Excel PLX-DAQ frequently stalls or crashes after a few thousand rows. Serial Logger streams directly to disk and handles **100,000+ rows** effortlessly with a 60 FPS decimated live multi-channel chart.
+- **Universal PLX-DAQ Protocol Support:** Works with any Arduino/MCU sketch already written for PLX-DAQ (`CLEARSHEET`, `LABEL`, `DATA`, `TIME`, `TIMER`, `ROW,SET`, `CELL,SET`, `PAUSELOGGING`, `SAVEWORKBOOK`, `MSG`, etc.) without rewriting microcontroller firmware—including automatic DTR reset on connect so setup headers are never missed.
+- **True Dual-Platform Workflow (PC + Portable Raspi):** Log sensor data anywhere in the field using only your battery-powered **Raspberry Pi handheld** (`serial_logger_pi`) without bringing a laptop, then pull recorded `.csv` sessions over Wi-Fi (TCP port `7878` or SCP) directly into the **PC Desktop** app (`serial_logger_pc`) for review and Excel export.
+- **Clean Timestamped Archives:** Every recording and `.xlsx` export automatically includes human-readable local timestamps (`YYYYMMDD_HHMMSS`) alongside auto-frozen header rows and numeric formatting.
 
 ## Workspace Crates
 - `crates/plx-core` — Full PLX-DAQ serial protocol parser (`LABEL`, `DATA`, `TIME`, `TIMER`, `CLEARDATA`, `CELL,SET`, `MSG`, `BEEP`, `ROW`, etc.) and `.xlsx` spreadsheet exporter with timestamped filenames.
