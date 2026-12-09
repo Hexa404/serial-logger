@@ -1,13 +1,33 @@
-# Serial Logger — Standalone PLX-DAQ Compatible Logger & Excel Exporter
+# Serial Logger — Standalone PLX-DAQ Replacement & Arduino Excel `.xlsx` Logger (Rust)
+
+> **Cross-platform, open-source PLX-DAQ alternative for Arduino, ESP32, STM32, and embedded sensors.** Stream 100,000+ rows smoothly, inspect live 60 FPS charts, and export timestamped Excel `.xlsx` spreadsheets on PC Desktop or standalone Raspberry Pi handhelds.
 
 ## Overview & Purpose
-**Serial Logger** is a standalone, cross-platform Rust replacement for legacy Microsoft Excel **PLX-DAQ** macros. Built for Arduino, ESP32, and embedded sensor rigs that stream PLX-DAQ serial commands (`LABEL`, `DATA`, `TIME`, `TIMER`, `CLEARDATA`, `CELL,SET`, `SAVEWORKBOOK`, etc.), it captures, visualizes, and exports **tens of thousands of data rows** cleanly to `.csv` and formatted `.xlsx` Excel workbooks—both on **PC Desktop** and standalone **Raspberry Pi Handhelds** in the field.
+**Serial Logger** is a standalone Rust replacement for legacy Microsoft Excel **PLX-DAQ** macros. Built for **Arduino**, **ESP32**, and microcontroller rigs that already output standard PLX-DAQ serial commands (`LABEL`, `DATA`, `TIME`, `TIMER`, `CLEARDATA`, `CELL,SET`, `SAVEWORKBOOK`, etc.), it solves Excel VBA freezes on large logs—capturing, graphing, and exporting **tens of thousands of rows** reliably to `.csv` and `.xlsx` on **Windows/Linux/macOS** and portable **Raspberry Pi handhelds** in the field.
 
 ## Screenshots (Raspberry Pi Handheld UI)
 
 | Live PLX-DAQ Capture | Real-Time Multi-Channel Chart | Handheld Settings & Export |
 | :---: | :---: | :---: |
-| ![Live Data Capture](docs/screenshots/pi_01_live.png) | ![Live Multi-Channel Chart](docs/screenshots/pi_02_chart.png) | ![Handheld Settings](docs/screenshots/pi_04_menu.png) |
+| ![Serial Logger PLX-DAQ live capture on Raspberry Pi](docs/screenshots/pi_01_live.png) | ![Serial Logger real-time multi-channel chart on Raspberry Pi](docs/screenshots/pi_02_chart.png) | ![Serial Logger handheld USB port baudrate and xlsx export settings](docs/screenshots/pi_04_menu.png) |
+
+## Supported PLX-DAQ Serial Commands
+No Arduino/ESP32 sketch rewrite required—standard PLX-DAQ syntax works out of the box:
+- **Setup & Headers:** `CLEARSHEET`, `CLEARDATA`, `LABEL,Col1,Col2,...`, `RESETTIMER`
+- **Data Logging:** `DATA,TIME,TIMER,...` (`TIME` / `TIMER` / `AUTOSCROLL` token expansion)
+- **Spreadsheet Control:** `CELL,SET,row,col,val`, `ROW,SET,n`, `PAUSELOGGING`, `RESUMELOGGING`, `SAVEWORKBOOK`, `MSG,...`, `BEEP`
+
+## Screenshots (Raspberry Pi Handheld UI)
+
+| Live PLX-DAQ Capture | Real-Time Multi-Channel Chart | Handheld Settings & Export |
+| :---: | :---: | :---: |
+| ![Serial Logger PLX-DAQ live capture on Raspberry Pi](docs/screenshots/pi_01_live.png) | ![Serial Logger real-time multi-channel chart on Raspberry Pi](docs/screenshots/pi_02_chart.png) | ![Serial Logger handheld USB port baudrate and xlsx export settings](docs/screenshots/pi_04_menu.png) |
+
+## Supported PLX-DAQ Serial Commands
+No Arduino/ESP32 sketch rewrite required—standard PLX-DAQ syntax works out of the box:
+- **Setup & Headers:** `CLEARSHEET`, `CLEARDATA`, `LABEL,Col1,Col2,...`, `RESETTIMER`
+- **Data Logging:** `DATA,TIME,TIMER,...` (`TIME` / `TIMER` / `AUTOSCROLL` token expansion)
+- **Spreadsheet Control:** `CELL,SET,row,col,val`, `ROW,SET,n`, `PAUSELOGGING`, `RESUMELOGGING`, `SAVEWORKBOOK`, `MSG,...`, `BEEP`
 
 ## Key Advantages
 - **Zero Spreadsheet Freezing on Large Datasets:** Legacy Excel PLX-DAQ frequently stalls or crashes after a few thousand rows. Serial Logger streams directly to disk and handles **100,000+ rows** effortlessly with a 60 FPS decimated live multi-channel chart.
