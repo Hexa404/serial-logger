@@ -30,33 +30,45 @@ No Arduino/ESP32 sketch rewrite required—standard PLX-DAQ syntax works out of 
 
 ---
 
-## Quick Install (1 Command — Safe & Non-Destructive)
+## Ready-to-Use Download & Install (No Compiling Required)
 
-All dependencies are listed in `Cargo.toml` / `Cargo.lock` (Rust crates) and [`requirements-os.txt`](requirements-os.txt) (Linux/Raspberry Pi OS packages). Both installers check what you already have and **skip existing packages/toolchains** without overwriting your environment:
+Most users do **not** need Rust or build tools—just download the prebuilt executable or run the one-command Raspberry Pi installer:
 
-### Option A — Windows Setup Wizard / PowerShell Installer
-- **End-Users (No Build Tools Needed):** Run the standalone `SerialLogger_Setup.exe` GUI installer (generated in `dist\SerialLogger_Setup.exe` via `.\install.ps1 -BuildInstaller` or GitHub Releases) to install to `%LOCALAPPDATA%\SerialLogger` with Start Menu/Desktop shortcuts and an Add/Remove Programs uninstaller.
-- **One-Command Build + Install from Source (PowerShell):**
-  ```powershell
-  git clone https://github.com/Hexa404/serial-logger.git; cd serial-logger; powershell -ExecutionPolicy Bypass -File .\install.ps1
-  ```
-  - Pass `-DepsOnly` to check/install prerequisites only before building.
-  - Pass `-BuildInstaller` to also generate `dist\SerialLogger_Setup.exe`.
+### Windows PC (Portable Single `.exe` — 5.36 MB)
+1. **[Download `serial_logger_pc.exe` (Windows 64-bit)](https://github.com/Hexa404/serial-logger/raw/main/bin/serial_logger_pc.exe)**
+2. Save it anywhere (e.g., `Desktop` or `Documents`) and double-click to run (no installation or Python/Java/Excel required).
+   - *Windows SmartScreen note:* If Windows shows *"Windows protected your PC"*, click **More info** -> **Run anyway**.
+   - *USB driver note:* Only needed if your Arduino clone uses CH340/CP2102 and the `COM` port does not appear under **Refresh**.
+3. Plug in your Arduino/ESP32, click **Refresh**, choose your `COM` port and **Baud** (`9600` / `115200`), keep **Reset DTR** checked, and click **Connect & Record**.
+4. Logs (`.csv`) and **Export Excel (.xlsx)** files are saved under `Documents\SerialLogger\`.
 
-### Option B — Raspberry Pi / Linux (1 Command)
+### Raspberry Pi (1 Command — Uses Prebuilt Binary, No Compiling)
 ```bash
 git clone https://github.com/Hexa404/serial-logger.git && cd serial-logger && bash install.sh
 ```
-- Pass `--deps-only` to check/install only missing OS packages (`requirements-os.txt`) and Rust without building.
-- Automatically detects Raspberry Pi (`--pi`, deploys `/opt/serial_logger/serial_logger_pi` + RetroPie `Ports` launcher) or Desktop Linux (`--pc`, deploys `~/.local/bin/serial_logger_pc`).
+- Or download the standalone ARMv7 binary directly: **[`serial_logger_pi`](https://github.com/Hexa404/serial-logger/raw/main/bin/serial_logger_pi)** (`chmod +x serial_logger_pi`).
+- `install.sh` checks [`requirements-os.txt`](requirements-os.txt), **skips packages you already have**, installs `bin/serial_logger_pi` to `/opt/serial_logger/`, and adds RetroPie `Ports` (`SerialLogger.sh`) if present.
+- Pass `--deps-only` to check/install missing dependencies only before building.
 
 ---
 
-## Manual Installation & Usage
+## Build from Source (For Developers)
 
-### Prerequisites
-- [Rust & Cargo](https://rustup.rs/) (1.75+ recommended), managed via `Cargo.toml` + `Cargo.lock`.
-- On Linux/Raspberry Pi build hosts, OS packages in [`requirements-os.txt`](requirements-os.txt) (`libudev-dev`, `pkg-config`, `build-essential`):
+### Windows (PowerShell 1 Command)
+```powershell
+git clone https://github.com/Hexa404/serial-logger.git; cd serial-logger; powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+- Pass `-DepsOnly` to check/install Rust prerequisites only without building.
+
+### Linux / Raspberry Pi (1 Command)
+```bash
+git clone https://github.com/Hexa404/serial-logger.git && cd serial-logger && bash install.sh --build
+```
+- Pass `--pc` or `--pi` to explicitly force the desktop or handheld target.
+
+### Manual Prerequisites & Cargo Commands
+- Rust dependencies are managed via `Cargo.toml` + `Cargo.lock` ([Rust & Cargo](https://rustup.rs/) 1.75+).
+- Linux/Raspberry Pi OS build packages in [`requirements-os.txt`](requirements-os.txt) (`libudev-dev`, `pkg-config`, `build-essential`):
   ```bash
   sudo apt-get update && sudo apt-get install -y --no-install-recommends libudev-dev pkg-config build-essential
   ```

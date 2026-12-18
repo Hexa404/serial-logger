@@ -1,15 +1,13 @@
 param(
     [switch]$DepsOnly,
-    [switch]$BuildInstaller,
     [switch]$NoShortcut
 )
 
 $ErrorActionPreference = "Stop"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-Write-Host "=== Serial Logger Windows Installer & Builder ===" -ForegroundColor Cyan
+Write-Host "=== Serial Logger Windows Builder & Installer ===" -ForegroundColor Cyan
 
-# 1. Ensure Cargo/Rust exists (skip if already installed)
 $CargoExe = (Get-Command cargo -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 if (-not $CargoExe -and (Test-Path "$env:USERPROFILE\.cargo\bin\cargo.exe")) {
     $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
@@ -40,7 +38,6 @@ if ($DepsOnly) {
     exit 0
 }
 
-# 2. Build serial_logger_pc (release)
 Push-Location $ScriptDir
 try {
     Write-Host "[INFO] Building serial_logger_pc (release)..." -ForegroundColor Cyan
@@ -51,7 +48,6 @@ try {
     $targetDir = $meta.target_directory
     $builtExe = Join-Path $targetDir "release\serial_logger_pc.exe"
     if (-not (Test-Path $builtExe)) {
-        # Fallback for explicit GNU/MSVC target dir
         $cand = Get-ChildItem -Path $targetDir -Recurse -Filter "serial_logger_pc.exe" | Where-Object { $_.FullName -match "\\release\\" } | Select-Object -First 1
         if ($cand) { $builtExe = $cand.FullName }
     }
@@ -59,39 +55,17 @@ try {
         throw "Could not find compiled serial_logger_pc.exe under $targetDir"
     }
 
-    $distDir = Join-Path $ScriptDir "dist"
-    New-Item -ItemType Directory -Force -Path $distDir | Out-Null
-    Copy-Item -Force $builtExe (Join-Path $distDir "serial_logger_pc.exe")
-    Write-Host "[OK]   Built dist\serial_logger_pc.exe" -ForegroundColor Green
-
-    if ($BuildInstaller) {
-        $winSetupDir = Join-Path $ScriptDir "installer\win-setup"
-        if (Test-Path $winSetupDir) {
-            Write-Host "[INFO] Building standalone GUI Setup Wizard (SerialLogger_Setup.exe)..." -ForegroundColor Cyan
-            Push-Location $winSetupDir
-            try {
-                & $CargoExe build --release
-                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-                $setupMeta = (& $CargoExe metadata --format-version 1 --no-deps | ConvertFrom-Json)
-                $setupExe = Get-ChildItem -Path $setupMeta.target_directory -Recurse -Filter "serial_logger_setup.exe" | Where-Object { $_.FullName -match "\\release\\" } | Select-Object -First 1
-                if ($setupExe) {
-                    Copy-Item -Force $setupExe.FullName (Join-Path $distDir "SerialLogger_Setup.exe")
-                    Write-Host "[OK]   Built dist\SerialLogger_Setup.exe" -ForegroundColor Green
-                }
-            } finally {
-                Pop-Location
-            }
-        }
-    }
+    New-Item -ItemType Directory -Force -Path (Join-Path $ScriptDir "bin") | Out-Null
+    Copy-Item -Force $builtExe (Join-Path $ScriptDir "bin\serial_logger_pc.exe")
+    Write-Host "[OK]   Built bin\serial_logger_pc.exe" -ForegroundColor Green
 } finally {
     Pop-Location
 }
 
-# 3. Install to user LocalAppData cleanly (non-admin, preserves user data)
 $InstallDir = Join-Path $env:LOCALAPPDATA "SerialLogger"
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 $InstalledExe = Join-Path $InstallDir "serial_logger_pc.exe"
-Copy-Item -Force (Join-Path $ScriptDir "dist\serial_logger_pc.exe") $InstalledExe
+Copy-Item -Force (Join-Path $ScriptDir "bin\serial_logger_pc.exe") $InstalledExe
 Write-Host "[OK]   Installed to $InstalledExe" -ForegroundColor Green
 
 if (-not $NoShortcut) {
