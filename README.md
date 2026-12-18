@@ -42,17 +42,24 @@ Most users do **not** need Rust or build tools—just download the prebuilt exec
 3. Plug in your Arduino/ESP32, click **Refresh**, choose your `COM` port and **Baud** (`9600` / `115200`), keep **Reset DTR** checked, and click **Connect & Record**.
 4. Logs (`.csv`) and **Export Excel (.xlsx)** files are saved under `Documents\SerialLogger\`.
 
-### Raspberry Pi (1 Command — Uses Prebuilt Binary, No Compiling)
-```bash
-git clone https://github.com/Hexa404/serial-logger.git && cd serial-logger && bash install.sh
-```
-- Or download the standalone ARMv7 binary directly: **[`serial_logger_pi`](https://github.com/Hexa404/serial-logger/raw/main/bin/serial_logger_pi)** (`chmod +x serial_logger_pi`).
-- `install.sh` checks [`requirements-os.txt`](requirements-os.txt), **skips packages you already have**, installs `bin/serial_logger_pi` to `/opt/serial_logger/`, and adds RetroPie `Ports` (`SerialLogger.sh`) if present.
-- Pass `--deps-only` to check/install missing dependencies only before building.
+### Raspberry Pi (Ready-to-Use Binary — No Compiling Required)
+You do **not** need Rust or a PC to use Serial Logger on your Raspberry Pi:
+- **Method 1 — 1-Command Installer (Recommended):**
+  ```bash
+  git clone https://github.com/Hexa404/serial-logger.git && cd serial-logger && bash install.sh
+  ```
+  `install.sh` checks [`requirements-os.txt`](requirements-os.txt), skips packages you already have, copies the prebuilt ARMv7 binary (`bin/serial_logger_pi`) to `/opt/serial_logger/serial_logger_pi`, and sets up RetroPie `Ports` (`SerialLogger.sh`).
+- **Method 2 — Direct Binary Download (Without `git`):**
+  **[Download `serial_logger_pi` (ARMv7)](https://github.com/Hexa404/serial-logger/raw/main/bin/serial_logger_pi)** (`2.27 MB`), or run directly on your Pi:
+  ```bash
+  sudo mkdir -p /opt/serial_logger && sudo curl -fSL https://github.com/Hexa404/serial-logger/raw/main/bin/serial_logger_pi -o /opt/serial_logger/serial_logger_pi && sudo chmod +x /opt/serial_logger/serial_logger_pi
+  ```
 
 ---
 
-## Build from Source (For Developers)
+## Learn & Build from Source (For Developers)
+
+> **Raspberry Pi Zero 2 W Build Note:** Compiling Rust directly on a 512 MB Pi Zero 2 W is slow and can hit Out-Of-Memory during `LTO` linking unless swap is enabled and `CARGO_BUILD_JOBS=1` is used. The recommended workflow is to **cross-compile from a PC** (`armv7-unknown-linux-gnueabihf` via `cross` / `zig`) and copy the binary to your Pi, or run `bash install.sh --build` on a PC / Pi 3 / Pi 4.
 
 ### Windows (PowerShell 1 Command)
 ```powershell
@@ -64,9 +71,9 @@ git clone https://github.com/Hexa404/serial-logger.git; cd serial-logger; powers
 ```bash
 git clone https://github.com/Hexa404/serial-logger.git && cd serial-logger && bash install.sh --build
 ```
-- Pass `--pc` or `--pi` to explicitly force the desktop or handheld target.
+- Pass `--deps-only` to install prerequisites only (`requirements-os.txt` + Rust), or `--pc` / `--pi` to choose the target.
 
-### Manual Prerequisites & Cargo Commands
+### Manual Cross-Compile from PC (`armv7-unknown-linux-gnueabihf`) & Cargo Commands
 - Rust dependencies are managed via `Cargo.toml` + `Cargo.lock` ([Rust & Cargo](https://rustup.rs/) 1.75+).
 - Linux/Raspberry Pi OS build packages in [`requirements-os.txt`](requirements-os.txt) (`libudev-dev`, `pkg-config`, `build-essential`):
   ```bash
