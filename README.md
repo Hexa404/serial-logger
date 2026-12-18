@@ -116,6 +116,13 @@ While the Raspberry Pi app is running (or via `serial-logger-sync.service`), TCP
 
 ---
 
+## Personal Configuration & Privacy
+No personal Wi-Fi passwords, SSH keys, IP addresses, or log files are bundled in this repository. Each user configures their own local settings:
+- **PC Sync Settings:** Saved automatically to `Documents\SerialLogger\config.json` (set **Raspi IP** to `retropie.local` or your Pi's local LAN IP, **SSH Host** to `pi@<your-pi-ip>`, and **Sync Port** `7878`).
+- **Raspberry Pi Logs:** Stored locally in `/home/pi/serial_logs/`.
+
+---
+
 ## License
 - [MIT License](LICENSE)
 - Bundled monospace font (`DejaVuSansMono`) under the Bitstream Vera / DejaVu Fonts License.
