@@ -1,4 +1,4 @@
-# Serial Logger — Standalone PLX-DAQ Replacement & Arduino Excel `.xlsx` Logger (Rust)
+kal# Serial Logger — Standalone PLX-DAQ Replacement & Arduino Excel `.xlsx` Logger (Rust)
 
 > **Cross-platform, open-source PLX-DAQ alternative for Arduino, ESP32, STM32, and embedded sensors.** Stream 100,000+ rows smoothly, inspect live 60 FPS charts, and export timestamped Excel `.xlsx` spreadsheets on PC Desktop or standalone Raspberry Pi handhelds.
 
@@ -48,7 +48,7 @@ You do **not** need Rust or a PC to use Serial Logger on your Raspberry Pi:
   ```bash
   git clone https://github.com/Hexa404/serial-logger.git && cd serial-logger && bash install.sh
   ```
-  `install.sh` checks [`requirements-os.txt`](requirements-os.txt), skips packages you already have, copies the prebuilt ARMv7 binary (`bin/serial_logger_pi`) to `/opt/serial_logger/serial_logger_pi`, and sets up RetroPie `Ports` (`SerialLogger.sh`).
+  `install.sh` checks [`system-deps.txt`](system-deps.txt), skips packages you already have, copies the prebuilt ARMv7 binary (`bin/serial_logger_pi`) to `/opt/serial_logger/serial_logger_pi`, and sets up RetroPie `Ports` (`SerialLogger.sh`).
 - **Method 2 — Direct Binary Download (Without `git`):**
   **[Download `serial_logger_pi` (ARMv7)](https://github.com/Hexa404/serial-logger/raw/main/bin/serial_logger_pi)** (`2.27 MB`), or run directly on your Pi:
   ```bash
@@ -71,11 +71,11 @@ git clone https://github.com/Hexa404/serial-logger.git; cd serial-logger; powers
 ```bash
 git clone https://github.com/Hexa404/serial-logger.git && cd serial-logger && bash install.sh --build
 ```
-- Pass `--deps-only` to install prerequisites only (`requirements-os.txt` + Rust), or `--pc` / `--pi` to choose the target.
+- Pass `--deps-only` to install prerequisites only (`system-deps.txt` + Rust), or `--pc` / `--pi` to choose the target.
 
 ### Manual Cross-Compile from PC (`armv7-unknown-linux-gnueabihf`) & Cargo Commands
 - Rust dependencies are managed via `Cargo.toml` + `Cargo.lock` ([Rust & Cargo](https://rustup.rs/) 1.75+).
-- Linux/Raspberry Pi OS build packages in [`requirements-os.txt`](requirements-os.txt) (`libudev-dev`, `pkg-config`, `build-essential`):
+- Linux/Raspberry Pi OS build packages in [`system-deps.txt`](system-deps.txt) (`libudev-dev`, `pkg-config`, `build-essential`):
   ```bash
   sudo apt-get update && sudo apt-get install -y --no-install-recommends libudev-dev pkg-config build-essential
   ```
@@ -113,6 +113,13 @@ Create `~/RetroPie/roms/ports/SerialLogger.sh`:
 chmod +x ~/RetroPie/roms/ports/SerialLogger.sh
 ```
 While the Raspberry Pi app is running (or via `serial-logger-sync.service`), TCP port `7878` serves recorded sessions directly to the PC app over WiFi/LAN.
+
+---
+
+## Personal Configuration & Privacy
+No personal Wi-Fi passwords, SSH keys, IP addresses, or log files are bundled in this repository. Each user configures their own local settings:
+- **PC Sync Settings:** Saved automatically to `Documents\SerialLogger\config.json` (set **Raspi IP** to `retropie.local` or your Pi's local LAN IP, **SSH Host** to `pi@<your-pi-ip>`, and **Sync Port** `7878`).
+- **Raspberry Pi Logs:** Stored locally in `/home/pi/serial_logs/`.
 
 ---
 
