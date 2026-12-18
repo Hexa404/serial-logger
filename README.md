@@ -17,18 +17,6 @@ No Arduino/ESP32 sketch rewrite required—standard PLX-DAQ syntax works out of 
 - **Data Logging:** `DATA,TIME,TIMER,...` (`TIME` / `TIMER` / `AUTOSCROLL` token expansion)
 - **Spreadsheet Control:** `CELL,SET,row,col,val`, `ROW,SET,n`, `PAUSELOGGING`, `RESUMELOGGING`, `SAVEWORKBOOK`, `MSG,...`, `BEEP`
 
-## Screenshots (Raspberry Pi Handheld UI)
-
-| Live PLX-DAQ Capture | Real-Time Multi-Channel Chart | Handheld Settings & Export |
-| :---: | :---: | :---: |
-| ![Serial Logger PLX-DAQ live capture on Raspberry Pi](docs/screenshots/pi_01_live.png) | ![Serial Logger real-time multi-channel chart on Raspberry Pi](docs/screenshots/pi_02_chart.png) | ![Serial Logger handheld USB port baudrate and xlsx export settings](docs/screenshots/pi_04_menu.png) |
-
-## Supported PLX-DAQ Serial Commands
-No Arduino/ESP32 sketch rewrite required—standard PLX-DAQ syntax works out of the box:
-- **Setup & Headers:** `CLEARSHEET`, `CLEARDATA`, `LABEL,Col1,Col2,...`, `RESETTIMER`
-- **Data Logging:** `DATA,TIME,TIMER,...` (`TIME` / `TIMER` / `AUTOSCROLL` token expansion)
-- **Spreadsheet Control:** `CELL,SET,row,col,val`, `ROW,SET,n`, `PAUSELOGGING`, `RESUMELOGGING`, `SAVEWORKBOOK`, `MSG,...`, `BEEP`
-
 ## Key Advantages
 - **Zero Spreadsheet Freezing on Large Datasets:** Legacy Excel PLX-DAQ frequently stalls or crashes after a few thousand rows. Serial Logger streams directly to disk and handles **100,000+ rows** effortlessly with a 60 FPS decimated live multi-channel chart.
 - **Universal PLX-DAQ Protocol Support:** Works with any Arduino/MCU sketch already written for PLX-DAQ (`CLEARSHEET`, `LABEL`, `DATA`, `TIME`, `TIMER`, `ROW,SET`, `CELL,SET`, `PAUSELOGGING`, `SAVEWORKBOOK`, `MSG`, etc.) without rewriting microcontroller firmware—including automatic DTR reset on connect so setup headers are never missed.
@@ -42,13 +30,35 @@ No Arduino/ESP32 sketch rewrite required—standard PLX-DAQ syntax works out of 
 
 ---
 
-## Installation
+## Quick Install (1 Command — Safe & Non-Destructive)
+
+All dependencies are listed in `Cargo.toml` / `Cargo.lock` (Rust crates) and [`requirements-os.txt`](requirements-os.txt) (Linux/Raspberry Pi OS packages). Both installers check what you already have and **skip existing packages/toolchains** without overwriting your environment:
+
+### Option A — Windows Setup Wizard / PowerShell Installer
+- **End-Users (No Build Tools Needed):** Run the standalone `SerialLogger_Setup.exe` GUI installer (generated in `dist\SerialLogger_Setup.exe` via `.\install.ps1 -BuildInstaller` or GitHub Releases) to install to `%LOCALAPPDATA%\SerialLogger` with Start Menu/Desktop shortcuts and an Add/Remove Programs uninstaller.
+- **One-Command Build + Install from Source (PowerShell):**
+  ```powershell
+  git clone https://github.com/Hexa404/serial-logger.git; cd serial-logger; powershell -ExecutionPolicy Bypass -File .\install.ps1
+  ```
+  - Pass `-DepsOnly` to check/install prerequisites only before building.
+  - Pass `-BuildInstaller` to also generate `dist\SerialLogger_Setup.exe`.
+
+### Option B — Raspberry Pi / Linux (1 Command)
+```bash
+git clone https://github.com/Hexa404/serial-logger.git && cd serial-logger && bash install.sh
+```
+- Pass `--deps-only` to check/install only missing OS packages (`requirements-os.txt`) and Rust without building.
+- Automatically detects Raspberry Pi (`--pi`, deploys `/opt/serial_logger/serial_logger_pi` + RetroPie `Ports` launcher) or Desktop Linux (`--pc`, deploys `~/.local/bin/serial_logger_pc`).
+
+---
+
+## Manual Installation & Usage
 
 ### Prerequisites
-- [Rust & Cargo](https://rustup.rs/) (1.75+ recommended)
-- On Linux/Raspberry Pi build hosts, install serial/udev dev headers if compiling natively:
+- [Rust & Cargo](https://rustup.rs/) (1.75+ recommended), managed via `Cargo.toml` + `Cargo.lock`.
+- On Linux/Raspberry Pi build hosts, OS packages in [`requirements-os.txt`](requirements-os.txt) (`libudev-dev`, `pkg-config`, `build-essential`):
   ```bash
-  sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+  sudo apt-get update && sudo apt-get install -y --no-install-recommends libudev-dev pkg-config build-essential
   ```
 
 ### 1. PC Desktop Version (`crates/pc-app`)
